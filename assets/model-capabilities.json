@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "game_identity": {
+    "edition": "Zeus and Poseidon ENG GOG",
+    "executable_sha256": "382bcd286192a06eb8fdc45f5c37390a19999f5db9c940c3ce2dfcd775e90a57"
+  },
+  "capabilities": [
+    {
+      "id": "eng-normal-wheat-farm-cst-46",
+      "difficulty": "Normal",
+      "section": "BUILDINGS",
+      "object": "BUILD_WHEAT_FARM",
+      "field": "CST",
+      "column_index": 3,
+      "occurrence_index": 0,
+      "model_file": "Model/Zeus_Model_Normal.txt",
+      "baseline_model_sha256": "200b4887f91ef1c89a1da4a197305668dcd557d764cf5cd6428ef225c3c32518",
+      "baseline_value": 45,
+      "verified_values": [
+        46
+      ],
+      "evidence": "本任务对话中的用户确认；不代表其他字段、难度、数值或游戏版本已验证。",
+      "observation": "用户在被告知上述隔离副本和单字段修改后确认已实测，并称价格修改生效。",
+      "general_lower_or_upper_bound_verified": false
+    }
+  ],
+  "validated_preset_combinations": []
+}

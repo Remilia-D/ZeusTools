@@ -1,0 +1,4 @@
+using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Web.Script.Serialization;using ZeusTweaker;
+class DumpCatalog {
+ static void Main(string[] args){var rows=new List<object>();foreach(var family in new[]{GameVersionFamily.EngGog,GameVersionFamily.ChineseCompact}){var c=family==GameVersionFamily.EngGog?ExecutablePatchCatalog.ForEngGog():ExecutablePatchCatalog.ForChineseCompact();foreach(var d in c.Definitions)foreach(var v in d.Variants)foreach(var r in v.Ranges)if(r.PatchedBytes.Any(x=>x!=0))rows.Add(new{family=family.ToString(),feature=d.Id,variant=v.Id,offset=r.FileOffset,before=Convert.ToBase64String(r.OriginalBytes),after=Convert.ToBase64String(r.PatchedBytes)});}File.WriteAllText(args[0],new JavaScriptSerializer{MaxJsonLength=64*1024*1024}.Serialize(rows));Console.WriteLine("Dumped catalog ranges "+rows.Count);}
+}

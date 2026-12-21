@@ -1,0 +1,45 @@
+# Game files (never commit copyrighted game assets)
+*.555
+*.sg2
+*.sg3
+*.sav
+*.map
+*.pak
+*.eng
+*.inf
+*.wav
+*.mp3
+*.bik
+*.smk
+*.bmp
+*.jpg
+*.ico
+*.asi
+*.m3d
+*.sdb
+*.hashdb
+
+# Build outputs & packaged artifacts
+*.exe
+*.dll
+*.obj
+*.o
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.zip
+*.7z
+bin/
+obj/
+dist/
+evidence/
+reference/
+.scratch/
+
+# Logs, caches & local files
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

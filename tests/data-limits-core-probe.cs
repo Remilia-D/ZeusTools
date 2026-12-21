@@ -1,0 +1,29 @@
+using System;using System.IO;using System.Linq;using System.Text;using System.Collections.Generic;using System.Reflection;using System.Web.Script.Serialization;using ZeusTweaker;
+class DataLimitsCoreProbe {
+ static List<object> checks=new List<object>();static void Check(bool ok,string name){checks.Add(new{passed=ok,name=name});if(!ok)throw new Exception(name);}static string H(byte[] b){return ModelEditService.Sha256(b);}static byte[] Render(byte[] b,int version,bool chinese=false,string resolution=null){return Core.Render(b,new UnifiedTargetState{EntityCapacity=version!=0,CapacityRevision=version,Chinese=chinese,Resolution=resolution});}
+ static void Reject(byte[] b,string label){Check(!Core.Inspect(b).Supported,label);}
+ static int Main(string[] args){Exception error=null;string hash=H(File.ReadAllBytes(typeof(ZeusApplicationService).Assembly.Location));try{
+ byte[] original=File.ReadAllBytes(args[0]);Check(H(original)=="382bcd286192a06eb8fdc45f5c37390a19999f5db9c940c3ce2dfcd775e90a57","real original identity");Directory.CreateDirectory(args[1]);
+ var expanded=Render(original,2);var state=Core.Inspect(expanded);Check(state.Supported&&state.CapacityRevision==2&&state.EntityCapacity,"new capacity classified");File.WriteAllBytes(Path.Combine(args[1],"expanded-gog.exe"),expanded);
+ Check(H(Render(expanded,0))==H(original),"disable restores exact original");Check(H(Render(expanded,2))==H(expanded),"current capacity no-op exact");
+ var old=Render(original,1);Check(Core.Inspect(old).CapacityRevision==1,"legacy 3000 recognized");Check(H(Render(old,2))==H(expanded),"explicit legacy upgrade canonical");Check(H(Render(old,1))==H(old),"legacy remains exact unless upgraded");
+ var full=new UnifiedTargetState{EntityCapacity=true,CapacityRevision=2,Chinese=true,Resolution="1024x768",Animation=true,AnimationFreeze=true,Uncapped=true,CustomAdventure=true,KeyboardRemapping=true,CityExport=true};
+ full.EntityCapacity=false;var pre=Core.Render(expanded,full);File.WriteAllBytes(Path.Combine(args[1],"pre-capacity-chinese.exe"),pre);full.EntityCapacity=true;var combined=Core.Render(expanded,full);var cs=Core.Inspect(combined);Check(cs.Supported&&cs.CapacityRevision==2&&cs.Chinese&&cs.RuntimeResolution&&cs.Resolution=="1024x768","Chinese and ordered layers roundtrip");File.WriteAllBytes(Path.Combine(args[1],"expanded-chinese-qol.exe"),combined);Check(H(Render(combined,0))==H(original),"combined stack disables exactly");
+ var catalog=ExecutablePatchCatalog.ForEngGog();var choices=new Dictionary<string,string>();foreach(var key in new[]{"production-fast-gardener","production-fast-orange","walker-speed-unit-1","auto-defense-tactics"})choices[key]="enabled";choices["storage-logistics-load"]="8";choices["trade-logistics-load"]="4";choices["market-stall-stock"]="4-v3";
+ var managed=ExecutablePatchService.CreateCombinedPlan(original,catalog,choices).OutputBytes;var managedExpanded=Render(managed,2);Check(Core.Inspect(managedExpanded).Supported,"associated features plus expanded pools classify");Check(H(Render(managedExpanded,0))==H(managed),"associated features retained on capacity disable");File.WriteAllBytes(Path.Combine(args[1],"expanded-managed.exe"),managedExpanded);
+ var changed=ExecutablePatchService.CreateCombinedPlan(expanded,catalog,choices).OutputBytes;Check(H(changed)==H(managedExpanded),"modifier write preserves and rebuilds capacity");
+ var legacyManaged=Render(managed,1);Check(H(Render(legacyManaged,2))==H(managedExpanded),"legacy managed upgrade relocates all added features");
+ byte[] damaged=(byte[])expanded.Clone();damaged[damaged.Length-1]^=1;Reject(damaged,"unknown capacity padding rejected");damaged=(byte[])expanded.Clone();damaged[0x4d9fe1-0x400000]^=1;Reject(damaged,"unknown allocator hook rejected");
+ // Expanded capacity is a versioned pending value, not an unversioned boolean.
+ var type=typeof(ZeusApplicationService).Assembly.GetType("ZeusTweaker.UnifiedPendingChanges");var flags=BindingFlags.Static|BindingFlags.NonPublic;var set=type.GetMethod("SetInstallationValue",flags);var target=new UnifiedTargetState{EntityCapacity=true};set.Invoke(null,new object[]{target,"EntityCapacity",true});Check(target.EffectiveCapacityRevision==2,"new enable selects revision2");set.Invoke(null,new object[]{target,"EntityCapacity",1});Check(target.EffectiveCapacityRevision==1,"legacy pending state retained");set.Invoke(null,new object[]{target,"EntityCapacity",false});Check(target.EffectiveCapacityRevision==0,"disable clears version");
+ }catch(Exception e){while(e is TargetInvocationException&&e.InnerException!=null)e=e.InnerException;error=e;}
+ File.WriteAllText(args[2],new JavaScriptSerializer().Serialize(new{passed=error==null,candidate_sha256=hash,checks=checks,error=error==null?null:error.ToString(),scope="actual GOG bytes and associated-feature/capacity complete render-inspect-recovery paths; no game execution"}),new UTF8Encoding(false));Console.WriteLine(error==null?"PASS core "+checks.Count:error.ToString());return error==null?0:1;
+ }
+}
+
+static class Core {
+ static Type T=typeof(ZeusApplicationService).Assembly.GetType("ZeusTweaker.UnifiedExecutableCore");
+ public static byte[] Render(byte[] b,UnifiedTargetState target){return (byte[])T.GetMethod("Render").Invoke(null,new object[]{b,target});}
+ public static View Inspect(byte[] b){return new View(T.GetMethod("Inspect").Invoke(null,new object[]{b}));}
+ public class View {object o;object P(string n){return o.GetType().GetProperty(n).GetValue(o,null);}public View(object v){o=v;if(!Supported)Console.WriteLine(P("Message"));}public bool Supported{get{return (bool)P("Supported");}}public bool Chinese{get{return (bool)P("Chinese");}}public int CapacityRevision{get{return (int)P("CapacityRevision");}}public bool EntityCapacity{get{return (bool)P("EntityCapacity");}}public bool RuntimeResolution{get{return (bool)P("RuntimeResolution");}}public string Resolution{get{return (string)P("Resolution");}}}
+}
